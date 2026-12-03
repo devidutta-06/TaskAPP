@@ -5,7 +5,7 @@ export const PRIORITIES: Priority[] = ['Low', 'Medium', 'High']
 export const STATUSES: Status[] = ['Not Started', 'Ongoing', 'Completed']
 
 export type Task = {
-  id: string
+  id: number
   title: string
   description: string
   priority: Priority
@@ -13,6 +13,9 @@ export type Task = {
   dueDate: string
   createdAt: string
 }
+
+export type NewTask = Omit<Task, 'id' | 'createdAt'>
+export type TaskUpdates = Partial<NewTask>
 
 export type TaskModalOutletContext = {
   openEditTask: (task: Task) => void

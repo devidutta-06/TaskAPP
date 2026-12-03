@@ -1,12 +1,12 @@
 import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from db.database import get_db
-from db.schema import Task
 from db.model import Priority, Status, TaskCreate, TaskRead, TaskUpdate
+from db.schema import Task
 
 router = APIRouter(
     prefix="/tasks",
@@ -19,10 +19,11 @@ def list_tasks(
     status: Status | None = None,
     priority: Priority | None = None,
     overdue: bool | None = None,
-    search: str | None = None,
+    search: str | None = Query(default=None, min_length=1),
     db: Session = Depends(get_db),
 ):
     query = select(Task)
+    today = datetime.date.today()
 
     if status is not None:
         query = query.where(Task.status == status)
@@ -31,17 +32,14 @@ def list_tasks(
         query = query.where(Task.priority == priority)
 
     if search:
-        query = query.where(Task.title.ilike(f"%{search}%"))
+        query = query.where(Task.title.ilike(f"%{search.strip()}%"))
 
     if overdue is True:
-        query = query.where(Task.dueDate < datetime.date.today(), Task.status != "Completed")
+        query = query.where(Task.dueDate < today, Task.status != "Completed")
     elif overdue is False:
-        query = query.where(
-            (Task.dueDate >= datetime.date.today()) | (Task.status == "Completed")
-        )
+        query = query.where((Task.dueDate >= today) | (Task.status == "Completed"))
 
-    tasks = db.scalars(query.order_by(Task.createdAt.desc())).all()
-    return tasks
+    return db.scalars(query.order_by(Task.createdAt.desc(), Task.id.desc())).all()
 
 
 @router.get("/{task_id}", response_model=TaskRead)

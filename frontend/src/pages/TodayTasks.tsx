@@ -6,7 +6,7 @@ import type { TaskModalOutletContext } from '../types'
 import { isToday } from '../utils/date'
 
 function TodayTasks() {
-  const { tasks, updateTaskStatus, updateTaskDueDate, deleteTask } = useTasks()
+  const { tasks, loading, error, updateTaskStatus, updateTaskDueDate, deleteTask } = useTasks()
   const { openEditTask } = useOutletContext<TaskModalOutletContext>()
   const todaysTasks = tasks.filter((task) => isToday(task.dueDate))
 
@@ -24,7 +24,10 @@ function TodayTasks() {
         </span>
       </div>
 
-      {todaysTasks.length === 0 ? (
+      {loading && <p className="mb-4 text-sm text-gray-500 dark:text-slate-400">Loading tasks...</p>}
+      {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
+
+      {todaysTasks.length === 0 && !loading ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-white py-16 text-center dark:border-slate-600 dark:bg-slate-800/60">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
             <CalendarCheck className="h-6 w-6" />
@@ -42,10 +45,10 @@ function TodayTasks() {
             <TaskCard
               key={task.id}
               task={task}
-              onStatusChange={(status) => updateTaskStatus(task.id, status)}
-              onDueDateChange={(dueDate) => updateTaskDueDate(task.id, dueDate)}
+              onStatusChange={(status) => void updateTaskStatus(task.id, status).catch(() => {})}
+              onDueDateChange={(dueDate) => void updateTaskDueDate(task.id, dueDate).catch(() => {})}
               onEdit={() => openEditTask(task)}
-              onDelete={() => deleteTask(task.id)}
+              onDelete={() => void deleteTask(task.id).catch(() => {})}
             />
           ))}
         </div>

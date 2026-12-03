@@ -6,14 +6,14 @@ type KanbanColumnProps = {
   status: Status
   accent: string
   tasks: Task[]
-  draggingId: string | null
-  onDragStartTask: (id: string, event: DragEvent<HTMLDivElement>) => void
+  draggingId: number | null
+  onDragStartTask: (id: number, event: DragEvent<HTMLDivElement>) => void
   onDragEndTask: () => void
   onDropTask: (status: Status) => void
-  onStatusChange: (id: string, status: Status) => void
-  onDueDateChange: (id: string, dueDate: string) => void
+  onStatusChange: (id: number, status: Status) => void
+  onDueDateChange: (id: number, dueDate: string) => void
   onEditTask: (task: Task) => void
-  onDeleteTask: (id: string) => void
+  onDeleteTask: (id: number) => void
 }
 
 function KanbanColumn({

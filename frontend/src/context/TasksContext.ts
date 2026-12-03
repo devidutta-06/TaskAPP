@@ -1,16 +1,16 @@
 import { createContext, useContext } from 'react'
-import type { Status, Task } from '../types'
-
-export type NewTask = Omit<Task, 'id' | 'createdAt'>
-export type TaskUpdates = Partial<Omit<Task, 'id' | 'createdAt'>>
+import type { NewTask, Status, Task, TaskUpdates } from '../types'
 
 export type TasksContextValue = {
   tasks: Task[]
-  addTask: (task: NewTask) => void
-  updateTask: (id: string, updates: TaskUpdates) => void
-  updateTaskStatus: (id: string, status: Status) => void
-  updateTaskDueDate: (id: string, dueDate: string) => void
-  deleteTask: (id: string) => void
+  loading: boolean
+  error: string | null
+  refreshTasks: () => Promise<void>
+  addTask: (task: NewTask) => Promise<void>
+  updateTask: (id: number, updates: TaskUpdates) => Promise<void>
+  updateTaskStatus: (id: number, status: Status) => Promise<void>
+  updateTaskDueDate: (id: number, dueDate: string) => Promise<void>
+  deleteTask: (id: number) => Promise<void>
 }
 
 export const TasksContext = createContext<TasksContextValue | undefined>(undefined)

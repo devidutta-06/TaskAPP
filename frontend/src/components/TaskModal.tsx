@@ -33,7 +33,9 @@ function TaskModal({ task, defaultDueDate, onClose }: TaskModalProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const handleSubmit = (event: FormEvent) => {
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (!title.trim()) {
       setError('Title is required')
@@ -48,12 +50,19 @@ function TaskModal({ task, defaultDueDate, onClose }: TaskModalProps) {
       dueDate,
     }
 
-    if (task) {
-      updateTask(task.id, payload)
-    } else {
-      addTask(payload)
+    try {
+      setSubmitting(true)
+      if (task) {
+        await updateTask(task.id, payload)
+      } else {
+        await addTask(payload)
+      }
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save task')
+    } finally {
+      setSubmitting(false)
     }
-    onClose()
   }
 
   return (
@@ -170,9 +179,10 @@ function TaskModal({ task, defaultDueDate, onClose }: TaskModalProps) {
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              disabled={submitting}
+              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isEdit ? 'Save changes' : 'Create task'}
+              {submitting ? 'Saving...' : isEdit ? 'Save changes' : 'Create task'}
             </button>
           </div>
         </form>

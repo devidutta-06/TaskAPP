@@ -1,44 +1,79 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { TasksContext, type NewTask, type TaskUpdates } from './TasksContext'
-import { dummyTasks } from '../data/dummyTasks'
-import type { Status, Task } from '../types'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import * as api from '../lib/api'
+import type { NewTask, Status, Task, TaskUpdates } from '../types'
+import { TasksContext } from './TasksContext'
 
-let nextId = 100
-
-function createId() {
-  nextId += 1
-  return `task-${nextId}`
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong'
 }
 
 export function TasksProvider({ children }: { children: ReactNode }) {
-  const [tasks, setTasks] = useState<Task[]>(dummyTasks)
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const addTask = useCallback((task: NewTask) => {
-    setTasks((prev) => [
-      { id: createId(), createdAt: new Date().toISOString(), ...task },
-      ...prev,
-    ])
+  const refreshTasks = useCallback(async () => {
+    setLoading(true)
+    try {
+      const data = await api.fetchTasks()
+      setTasks(data)
+      setError(null)
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
-  const updateTask = useCallback((id: string, updates: TaskUpdates) => {
-    setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, ...updates } : task)))
+  useEffect(() => {
+    void refreshTasks()
+  }, [refreshTasks])
+
+  const addTask = useCallback(async (task: NewTask) => {
+    const created = await api.createTask(task)
+    setTasks((prev) => [created, ...prev])
+    setError(null)
   }, [])
 
-  const updateTaskStatus = useCallback((id: string, status: Status) => {
-    setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, status } : task)))
+  const updateTask = useCallback(async (id: number, updates: TaskUpdates) => {
+    const updated = await api.updateTask(id, updates)
+    setTasks((prev) => prev.map((task) => (task.id === id ? updated : task)))
+    setError(null)
   }, [])
 
-  const updateTaskDueDate = useCallback((id: string, dueDate: string) => {
-    setTasks((prev) => prev.map((task) => (task.id === id ? { ...task, dueDate } : task)))
-  }, [])
+  const updateTaskStatus = useCallback(
+    async (id: number, status: Status) => {
+      await updateTask(id, { status })
+    },
+    [updateTask],
+  )
 
-  const deleteTask = useCallback((id: string) => {
+  const updateTaskDueDate = useCallback(
+    async (id: number, dueDate: string) => {
+      await updateTask(id, { dueDate })
+    },
+    [updateTask],
+  )
+
+  const deleteTask = useCallback(async (id: number) => {
+    await api.deleteTask(id)
     setTasks((prev) => prev.filter((task) => task.id !== id))
+    setError(null)
   }, [])
 
   const value = useMemo(
-    () => ({ tasks, addTask, updateTask, updateTaskStatus, updateTaskDueDate, deleteTask }),
-    [tasks, addTask, updateTask, updateTaskStatus, updateTaskDueDate, deleteTask],
+    () => ({
+      tasks,
+      loading,
+      error,
+      refreshTasks,
+      addTask,
+      updateTask,
+      updateTaskStatus,
+      updateTaskDueDate,
+      deleteTask,
+    }),
+    [tasks, loading, error, refreshTasks, addTask, updateTask, updateTaskStatus, updateTaskDueDate, deleteTask],
   )
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>

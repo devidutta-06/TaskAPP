@@ -21,10 +21,10 @@ function matchesFilter(task: Task, filter: FilterKey) {
 }
 
 function AllTasks() {
-  const { tasks, updateTaskStatus, updateTaskDueDate, deleteTask } = useTasks()
+  const { tasks, loading, error, updateTaskStatus, updateTaskDueDate, deleteTask } = useTasks()
   const { openEditTask } = useOutletContext<TaskModalOutletContext>()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [draggingId, setDraggingId] = useState<string | null>(null)
+  const [draggingId, setDraggingId] = useState<number | null>(null)
 
   const rawFilter = searchParams.get('filter')
   const filter: FilterKey | null =
@@ -39,14 +39,20 @@ function AllTasks() {
     else setSearchParams({ filter: value })
   }
 
-  const handleDragStart = (id: string, event: DragEvent<HTMLDivElement>) => {
+  const handleDragStart = (id: number, event: DragEvent<HTMLDivElement>) => {
     setDraggingId(id)
     event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', id)
+    event.dataTransfer.setData('text/plain', String(id))
   }
 
-  const handleDrop = (status: Status) => {
-    if (draggingId) updateTaskStatus(draggingId, status)
+  const handleDrop = async (status: Status) => {
+    if (draggingId !== null) {
+      try {
+        await updateTaskStatus(draggingId, status)
+      } catch {
+        // error is surfaced via context state on next refresh; keep UI stable
+      }
+    }
     setDraggingId(null)
   }
 
@@ -56,8 +62,7 @@ function AllTasks() {
         <div>
           <h1 className="text-xl font-semibold text-gray-900 dark:text-slate-100">All Tasks</h1>
           <p className="text-sm text-gray-500 dark:text-slate-400">
-            Drag cards between columns to update their status.
-            Double click a card to edit it
+            Drag cards between columns to update their status. Double click a card to edit it.
           </p>
         </div>
 
@@ -78,6 +83,9 @@ function AllTasks() {
         </div>
       </div>
 
+      {loading && <p className="mb-4 text-sm text-gray-500 dark:text-slate-400">Loading tasks...</p>}
+      {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
+
       <div className="grid gap-4 lg:grid-cols-3">
         {COLUMNS.map((column) => (
           <KanbanColumn
@@ -89,10 +97,10 @@ function AllTasks() {
             onDragStartTask={handleDragStart}
             onDragEndTask={() => setDraggingId(null)}
             onDropTask={handleDrop}
-            onStatusChange={updateTaskStatus}
-            onDueDateChange={updateTaskDueDate}
+            onStatusChange={(id, status) => void updateTaskStatus(id, status).catch(() => {})}
+            onDueDateChange={(id, dueDate) => void updateTaskDueDate(id, dueDate).catch(() => {})}
             onEditTask={openEditTask}
-            onDeleteTask={deleteTask}
+            onDeleteTask={(id) => void deleteTask(id).catch(() => {})}
           />
         ))}
       </div>

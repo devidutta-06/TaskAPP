@@ -21,7 +21,7 @@ type Cell = {
 }
 
 function Calendar() {
-  const { tasks } = useTasks()
+  const { tasks, loading, error } = useTasks()
   const { openEditTask, openCreateTask } = useOutletContext<TaskModalOutletContext>()
   const today = todayISO()
 
@@ -190,6 +190,9 @@ function Calendar() {
           })}
         </div>
       </div>
+
+      {loading && <p className="mt-4 text-sm text-gray-500 dark:text-slate-400">Loading tasks...</p>}
+      {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-gray-500 dark:text-slate-400">
         <span className="font-medium text-gray-600 dark:text-slate-300">Priority:</span>

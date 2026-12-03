@@ -9,12 +9,6 @@ export function todayISO() {
   return toISODate(new Date())
 }
 
-export function addDaysISO(days: number) {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-  return toISODate(date)
-}
-
 export function formatDate(iso: string) {
   if (!iso) return 'No due date'
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', {

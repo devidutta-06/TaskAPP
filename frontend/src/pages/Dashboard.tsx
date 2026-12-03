@@ -1,22 +1,13 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  ListTodo,
-  Plus,
-  TrendingUp,
-} from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, ListTodo, Plus } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Sidebar from '../components/Sidebar'
 import TaskModal from '../components/TaskModal'
 import { useTasks } from '../context/TasksContext'
-import { isOverdue, isToday, toISODate } from '../utils/date'
+import { isOverdue, isToday } from '../utils/date'
 import type { Task, TaskModalOutletContext } from '../types'
-
-const DEMO_WEEKLY_ACTIVITY = [2, 4, 3, 6, 1, 5, 3]
 
 const cardClass =
   'rounded-2xl border border-white/60 bg-white/70 shadow-[0_10px_30px_-12px_rgba(15,23,42,0.25)] ring-1 ring-slate-900/5 backdrop-blur-xl dark:border-slate-700/60 dark:bg-slate-800/60 dark:ring-white/10'
@@ -103,7 +94,7 @@ function StatCard({
 }
 
 function Overview() {
-  const { tasks } = useTasks()
+  const { tasks, loading, error } = useTasks()
   const navigate = useNavigate()
 
   const todayTasks = tasks.filter((task) => isToday(task.dueDate))
@@ -117,18 +108,6 @@ function Overview() {
   ).length
   const ongoing = tasks.filter((task) => task.status === 'Ongoing').length
   const completed = tasks.filter((task) => task.status === 'Completed').length
-
-  const weeklyData = DEMO_WEEKLY_ACTIVITY.map((value, index) => {
-    const date = new Date()
-    date.setDate(date.getDate() - (DEMO_WEEKLY_ACTIVITY.length - 1 - index))
-    return {
-      iso: toISODate(date),
-      label: date.toLocaleDateString('en-US', { weekday: 'narrow' }),
-      value,
-      isToday: index === DEMO_WEEKLY_ACTIVITY.length - 1,
-    }
-  })
-  const maxActivity = Math.max(...weeklyData.map((day) => day.value), 1)
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -199,48 +178,13 @@ function Overview() {
         />
       </section>
 
-      <section className={`${cardClass} p-5 sm:p-6`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-slate-100">
-              Weekly activity
-            </h2>
-          </div>
-          <span className="text-xs font-medium text-gray-400 dark:text-slate-500">Last 7 days</span>
-        </div>
+      {loading && (
+        <p className="text-sm text-gray-500 dark:text-slate-400">Loading tasks...</p>
+      )}
 
-        <div className="mt-5 flex items-end gap-2 sm:gap-3">
-          {weeklyData.map((day) => (
-            <div key={day.iso} className="group flex flex-1 flex-col items-center gap-2">
-              <div className="flex h-28 w-full items-end">
-                <div
-                  className={`w-full rounded-t-md transition-all ${
-                    day.isToday
-                      ? 'bg-blue-600'
-                      : 'bg-blue-500/30 group-hover:bg-blue-500/50 dark:bg-blue-400/25 dark:group-hover:bg-blue-400/40'
-                  }`}
-                  style={{ height: `${Math.max((day.value / maxActivity) * 100, 6)}%` }}
-                  title={`${day.value} completed`}
-                />
-              </div>
-              <span
-                className={`text-xs font-medium ${
-                  day.isToday
-                    ? 'text-blue-600 dark:text-blue-400'
-                    : 'text-gray-400 dark:text-slate-500'
-                }`}
-              >
-                {day.label}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <p className="mt-4 text-xs text-gray-400 dark:text-slate-500">
-          Illustrative data — represents tasks completed per day.
-        </p>
-      </section>
+      {error && (
+        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+      )}
     </div>
   )
 }

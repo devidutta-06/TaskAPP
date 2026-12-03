@@ -1,0 +1,13 @@
+.vscode/
+
+venv
+.venv 
+
+.env
+
+__pycache__/
+
+*.db
+*.sqlite3
+
+opencode.json

@@ -3,24 +3,28 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Lock, Mail, User } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout'
 import TextInput from '../components/TextInput'
-import googleLogo from '../assets/google-logo.svg'
+import { useAuth } from '../context/AuthContext'
 
 type FormErrors = {
   name?: string
   email?: string
   password?: string
   confirmPassword?: string
+  form?: string
 }
 
 function Signup() {
   const navigate = useNavigate()
+  const { signUp } = useAuth()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [errors, setErrors] = useState<FormErrors>({})
+  const [submitting, setSubmitting] = useState(false)
+  const [message, setMessage] = useState<string>()
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const nextErrors: FormErrors = {}
     if (!name.trim()) nextErrors.name = 'Name is required'
@@ -32,7 +36,21 @@ function Signup() {
     else if (confirmPassword !== password) nextErrors.confirmPassword = 'Passwords do not match'
 
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length === 0) navigate('/dashboard')
+    if (Object.keys(nextErrors).length > 0) return
+
+    setSubmitting(true)
+    setMessage(undefined)
+    const { error, needsConfirmation } = await signUp(name.trim(), email.trim(), password)
+    setSubmitting(false)
+    if (error) {
+      setErrors({ form: error })
+      return
+    }
+    if (needsConfirmation) {
+      setMessage('Account created. Check your email to confirm your account before signing in.')
+      return
+    }
+    navigate('/dashboard')
   }
 
   return (
@@ -96,30 +114,17 @@ function Signup() {
           error={errors.confirmPassword}
         />
 
+        {errors.form && <p className="text-sm text-red-600 dark:text-red-400">{errors.form}</p>}
+        {message && <p className="text-sm text-green-600 dark:text-green-400">{message}</p>}
+
         <button
           type="submit"
-          className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+          disabled={submitting}
+          className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Create account
+          {submitting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
-
-      <div className="my-6 flex items-center gap-4">
-        <span className="h-px flex-1 bg-gray-200 dark:bg-slate-700" />
-        <span className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-slate-500">
-          or sign up with
-        </span>
-        <span className="h-px flex-1 bg-gray-200 dark:bg-slate-700" />
-      </div>
-
-      <button
-        type="button"
-        onClick={() => navigate('/dashboard')}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-      >
-        <img src={googleLogo} alt="" aria-hidden="true" className="h-4 w-4" />
-        Sign up with Google
-      </button>
     </AuthLayout>
   )
 }

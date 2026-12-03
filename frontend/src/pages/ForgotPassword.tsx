@@ -3,13 +3,16 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react'
 import AuthLayout from '../components/AuthLayout'
 import TextInput from '../components/TextInput'
+import { useAuth } from '../context/AuthContext'
 
 function ForgotPassword() {
+  const { resetPassword } = useAuth()
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string>()
   const [sent, setSent] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!email.trim()) {
       setError('Email is required')
@@ -17,6 +20,13 @@ function ForgotPassword() {
     }
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       setError('Enter a valid email')
+      return
+    }
+    setSubmitting(true)
+    const { error: resetError } = await resetPassword(email.trim())
+    setSubmitting(false)
+    if (resetError) {
+      setError(resetError)
       return
     }
     setError(undefined)
@@ -73,9 +83,10 @@ function ForgotPassword() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            disabled={submitting}
+            className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Send reset link
+            {submitting ? 'Sending...' : 'Send reset link'}
           </button>
         </form>
       )}

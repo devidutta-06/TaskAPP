@@ -222,10 +222,7 @@ function Dashboard() {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <Navbar
-          userName="Devi"
-          onToggleSidebar={() => setSidebarOpen((open) => !open)}
-        />
+        <Navbar onToggleSidebar={() => setSidebarOpen((open) => !open)} />
 
         <main className="flex-1 p-4 sm:p-6">
           {isOverview ? <Overview /> : <Outlet context={modalContext} />}

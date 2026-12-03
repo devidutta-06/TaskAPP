@@ -8,6 +8,7 @@ import {
   LogOut,
   X,
 } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 
 type NavItem = {
   to: string
@@ -30,6 +31,7 @@ type SidebarProps = {
 
 function Sidebar({ open = false, onClose }: SidebarProps) {
   const navigate = useNavigate()
+  const { signOut } = useAuth()
 
   const renderItems = () =>
     NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
@@ -101,8 +103,9 @@ function Sidebar({ open = false, onClose }: SidebarProps) {
         <div className="space-y-1 border-t border-gray-200 px-3 py-4 dark:border-slate-800">
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
               onClose?.()
+              await signOut()
               navigate('/login')
             }}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"

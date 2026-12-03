@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
 
 type NavbarProps = {
   userName?: string
@@ -39,9 +40,10 @@ function formatDateTime(date: Date) {
   return { day, time }
 }
 
-function Navbar({ userName = 'User', onToggleSidebar }: NavbarProps) {
+function Navbar({ userName, onToggleSidebar }: NavbarProps) {
   const navigate = useNavigate()
   const { theme, toggleTheme } = useTheme()
+  const { user, signOut } = useAuth()
   const [now, setNow] = useState(() => new Date())
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -62,14 +64,17 @@ function Navbar({ userName = 'User', onToggleSidebar }: NavbarProps) {
     return () => window.removeEventListener('mousedown', onPointerDown)
   }, [menuOpen])
 
+  const displayName =
+    userName ?? (user?.user_metadata?.full_name as string | undefined) ?? user?.email?.split('@')[0] ?? 'User'
+  const email = user?.email ?? ''
   const { day, time } = formatDateTime(now)
   const { text: greeting, icon: GreetingIcon, color: greetingColor } = getGreeting(now.getHours())
-  const initial = userName.charAt(0).toUpperCase()
+  const initial = displayName.charAt(0).toUpperCase()
   const isDark = theme === 'dark'
-  const email = `${userName.toLowerCase()}@taskapp.com`
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false)
+    await signOut()
     navigate('/login')
   }
 
@@ -87,7 +92,7 @@ function Navbar({ userName = 'User', onToggleSidebar }: NavbarProps) {
       <div className="flex min-w-0 items-center gap-2">
         <GreetingIcon className={`h-5 w-5 shrink-0 ${greetingColor}`} />
         <h1 className="truncate text-base font-semibold text-gray-900 dark:text-slate-100 sm:text-lg">
-          {greeting}, {userName}
+          {greeting}, {displayName}
         </h1>
       </div>
 
@@ -125,7 +130,7 @@ function Navbar({ userName = 'User', onToggleSidebar }: NavbarProps) {
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-gray-900 dark:text-slate-100">
-                    {userName}
+                    {displayName}
                   </p>
                   <p className="truncate text-xs text-gray-500 dark:text-slate-400">{email}</p>
                 </div>

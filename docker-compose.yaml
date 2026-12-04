@@ -1,5 +1,4 @@
 version: '3.8'
-
 services:
   backend:
     build:
@@ -9,6 +8,11 @@ services:
     ports:
       - "8000:8000"
     command: uvicorn main:app --host 0.0.0.0 --port 8000
+    environment:
+      - DATABASE_URL=sqlite:////app/data/database.db
+    volumes:
+      - sqlite_data:/app/data
+    restart: unless-stopped
 
   frontend:
     build:
@@ -20,3 +24,7 @@ services:
     ports:
       - "4173:4173"
     command: serve -s dist -l 4173
+    restart: unless-stopped
+
+volumes:
+  sqlite_data:
